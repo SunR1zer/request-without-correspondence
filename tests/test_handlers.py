@@ -56,7 +56,7 @@ class HandlerTests(unittest.IsolatedAsyncioTestCase):
         await self.press('edit'); await self.press('field:0'); await self.say('Сайт школы')
         self.assertIn('Сайт школы', self.message.responses[-1].text)
         await self.press('confirm')
-        self.assertIn('не настроена', self.message.responses[-1].text.lower())
+        self.assertIn('not configured', self.message.responses[-1].text.lower())
         self.assertEqual(self.storage.get(1)['status'], 'not_configured')
 
     async def test_cancel_and_old_buttons_do_not_restart_form(self):
@@ -66,7 +66,7 @@ class HandlerTests(unittest.IsolatedAsyncioTestCase):
         stale = SimpleNamespace(data='skip', message=old_screen, answer=AsyncMock())
         await callback(SimpleNamespace(effective_chat=self.chat, effective_message=old_screen, callback_query=stale), self.context)
         self.assertIsNone(self.context.user_data.get('form'))
-        self.assertIn('отмен', self.message.responses[-1].text.lower())
+        self.assertIn('cancel', self.message.responses[-1].text.lower())
 
     async def test_failed_send_retry_reports_success_only_after_delivery(self):
         self.context.bot_data['recipient'] = 99
@@ -75,11 +75,11 @@ class HandlerTests(unittest.IsolatedAsyncioTestCase):
         await self.say('Задача'); await self.say('Действие')
         await self.press('skip'); await self.press('skip'); await self.press('skip')
         await self.say('@customer'); await self.press('confirm')
-        self.assertIn('не удалось', self.message.responses[-1].text.lower())
+        self.assertIn('could not', self.message.responses[-1].text.lower())
         self.assertEqual(self.storage.get(1)['status'], 'failed')
         await self.press('retry')
         self.assertEqual(self.storage.get(1)['status'], 'sent')
-        self.assertIn('отправлена', self.message.responses[-1].text.lower())
+        self.assertIn('sent', self.message.responses[-1].text.lower())
 
     async def test_back_and_restart_change_the_form(self):
         await self.press('begin'); await self.press('type:other')

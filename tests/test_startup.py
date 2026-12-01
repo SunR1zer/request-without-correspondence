@@ -24,13 +24,13 @@ class StartupTests(unittest.TestCase):
         result, output = self.run_start({})
         self.assertEqual(result, 1)
         self.assertIn('BOT_TOKEN', output)
-        self.assertNotIn('баз', output.lower())
+        self.assertNotIn('database', output.lower())
 
     def test_real_sqlite_open_error_is_reported_as_database_error(self):
         with tempfile.TemporaryDirectory() as directory:
             result, output = self.run_start({'BOT_TOKEN': 'test-token', 'DATABASE_PATH': str(Path(directory))})
         self.assertEqual(result, 1)
-        self.assertIn('баз', output.lower())
+        self.assertIn('database', output.lower())
         self.assertNotIn('test-token', output)
 
     def test_unexpected_error_identified_without_exception_text(self):
@@ -38,8 +38,8 @@ class StartupTests(unittest.TestCase):
         result, output = self.run_start({'BOT_TOKEN': 'test-token'}, storage_error=RuntimeError(secret))
         self.assertEqual(result, 1)
         self.assertIn('RuntimeError', output)
-        self.assertIn('Непредвиденная', output)
-        self.assertNotIn('баз', output.lower())
+        self.assertIn('Unexpected', output)
+        self.assertNotIn('database', output.lower())
         self.assertNotIn(secret, output)
         self.assertNotIn('test-token', output)
 
@@ -47,7 +47,7 @@ class StartupTests(unittest.TestCase):
         secret = 'private-value-never-print'
         result, output = self.run_start({'BOT_TOKEN': 'test-token'}, storage_error=ValueError(secret))
         self.assertEqual(result, 1)
-        self.assertIn('Непредвиденная', output)
+        self.assertIn('Unexpected', output)
         self.assertIn('ValueError', output)
-        self.assertNotIn('Ошибка настроек', output)
+        self.assertNotIn('Configuration error', output)
         self.assertNotIn(secret, output)

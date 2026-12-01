@@ -1,4 +1,4 @@
-"""Telegram-интерфейс: кнопки и перевод сообщений в действия анкеты."""
+"""Telegram interface: buttons and form actions."""
 import logging
 import sqlite3
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
@@ -26,35 +26,35 @@ async def show(update, context, text, rows, *, prefix=""):
 
 
 async def resume(update, context):
-    """Повторно показать экран, который не удалось доставить."""
+    """Show a screen again if delivery failed."""
     if update.effective_chat.type != 'private':
         return
     data = context.user_data
     pending = data.get('pending_screen')
     if pending:
         text, rows = pending
-        await show(update, context, text, rows, prefix='Восстановленный экран. Если вы отправили ответ после сбоя, отправьте его ещё раз.\n\n')
+        await show(update, context, text, rows, prefix='Screen restored. If you sent an answer after the error, please send it again.\n\n')
     elif data.get('phase') == 'delivery_unknown':
-        await show(update, context, f"Заявка №{data['request_id']} сохранена, но статус доставки неизвестен. Свяжитесь с исполнителем другим способом.", [[('Закрыть', 'cancel')]])
+        await show(update, context, f"Request #{data['request_id']} was saved, but delivery status is unknown. Please contact the developer another way.", [[('Close', 'cancel')]])
     elif data.get('last_screen'):
         text, rows = data['last_screen']
         await show(update, context, text, rows)
     else:
-        await update.effective_message.reply_text('Нет экрана для восстановления. Отправьте /start, чтобы начать анкету.')
+        await update.effective_message.reply_text('There is no screen to restore. Send /start to begin.')
 
 
 async def start(update, context):
     if update.effective_chat.type != 'private':
-        await update.effective_message.reply_text('Пожалуйста, откройте личный чат с ботом.')
+        await update.effective_message.reply_text('Please open a private chat with the bot.')
         return
     context.user_data.clear()
     context.user_data['phase'] = 'welcome'
-    await show(update, context, 'Привет! Помогу составить понятную заявку на разработку. Это займёт несколько минут. После подтверждения ответы и контакт сохранятся у владельца бота и могут быть отправлены ему.', [[('Начать', 'begin')]])
+    await show(update, context, 'Hi! I will help you prepare a development brief. It takes a few minutes. After confirmation your answers and contact details are saved by the bot owner and may be sent to them.', [[('Start', 'begin')]])
 
 
 async def my_id(update, context):
     if update.effective_chat.type == 'private':
-        await update.effective_message.reply_text(f'ID этого личного чата: {update.effective_chat.id}')
+        await update.effective_message.reply_text(f'This private chat ID: {update.effective_chat.id}')
 
 
 async def cancel(update, context):
@@ -62,13 +62,13 @@ async def cancel(update, context):
         return
     saved = context.user_data.get('request_id') is not None
     context.user_data.clear()
-    suffix = ' Сохранённая заявка остаётся в базе.' if saved else ''
-    await update.effective_message.reply_text('Заполнение отменено.' + suffix + ' Чтобы начать снова, отправьте /start.')
+    suffix = ' The saved request remains in the database.' if saved else ''
+    await update.effective_message.reply_text('Form cancelled.' + suffix + ' Send /start to begin again.')
 
 
 async def choose_type(update, context):
     context.user_data['phase'] = 'type'
-    await show(update, context, 'Какую задачу вы хотите решить?', [[(name, 'type:' + key)] for key, name in TYPES.items()] + [[('Отменить', 'cancel')]])
+    await show(update, context, 'What kind of project do you have?', [[(name, 'type:' + key)] for key, name in TYPES.items()] + [[('Cancel', 'cancel')]])
 
 
 async def question(update, context):
@@ -77,19 +77,19 @@ async def question(update, context):
     q = form.current
     rows = []
     if not q.required:
-        rows.append([('Пропустить', 'skip')])
-    rows.append([('Назад', 'back')])
-    rows.append([('Отменить', 'cancel')])
-    optional = ' Можно пропустить.' if not q.required else ' Обязательный ответ.'
-    await show(update, context, f'Вопрос {form.index + 1} из {len(form.questions)}\n\n{q.prompt}{optional}\nОтветьте текстом (до 250 символов).', rows)
+        rows.append([('Skip', 'skip')])
+    rows.append([('Back', 'back')])
+    rows.append([('Cancel', 'cancel')])
+    optional = ' Optional.' if not q.required else ' Required.'
+    await show(update, context, f'Question {form.index + 1} of {len(form.questions)}\n\n{q.prompt}{optional}\nReply with text (up to 250 characters).', rows)
 
 
 async def review(update, context):
     context.user_data['phase'] = 'review'
     form = context.user_data['form']
-    await show(update, context, 'Проверьте заявку:\n\n' + form.summary(), [
-        [('Отправить заявку', 'confirm')], [('Изменить ответ', 'edit')],
-        [('Начать заново', 'restart'), ('Отменить', 'cancel')],
+    await show(update, context, 'Review your request:\n\n' + form.summary(), [
+        [('Submit request', 'confirm')], [('Edit an answer', 'edit')],
+        [('Start over', 'restart'), ('Cancel', 'cancel')],
     ])
 
 
@@ -107,7 +107,7 @@ async def text_answer(update, context):
         await resume(update, context)
         return
     if context.user_data.get('phase') != 'question':
-        await update.effective_message.reply_text('Используйте кнопки или отправьте /start, чтобы начать.')
+        await update.effective_message.reply_text('Use the buttons or send /start to begin.')
         return
     try:
         context.user_data['form'].answer(update.effective_message.text)
@@ -131,25 +131,25 @@ async def submit(update, context):
         data['phase'] = 'delivery_unknown'
         result = await deliver(storage, data['form'], recipient, send, data['request_id'])
     except sqlite3.Error:
-        logger.error('Ошибка работы с базой данных')
+        logger.error('Database error')
         data['phase'] = 'storage_error'
         request_id = data.get('request_id')
         if request_id is None:
-            message = 'Ошибка базы данных. Не удалось подтвердить сохранение заявки; свяжитесь с исполнителем другим способом.'
+            message = 'Database error. Could not confirm that the request was saved; please contact the developer another way.'
         else:
-            message = f'Заявка №{request_id} сохранена, но статус доставки неизвестен из-за ошибки базы данных. Свяжитесь с исполнителем другим способом.'
-        await show(update, context, message, [[('Закрыть', 'cancel')]])
+            message = f'Request #{request_id} was saved, but delivery status is unknown due to a database error. Please contact the developer another way.'
+        await show(update, context, message, [[('Close', 'cancel')]])
         return
     if result.status == 'failed':
         data['phase'] = 'retry'
-        await show(update, context, f'Заявка №{result.id} сохранена, но подтвердить отправку исполнителю не удалось. При сбое сети сообщение могло дойти; повторная попытка может создать дубль.', [[('Попробовать снова', 'retry')], [('Закрыть', 'cancel')]])
+        await show(update, context, f'Request #{result.id} was saved, but delivery could not be confirmed. The message may have arrived despite a network error; retrying could create a duplicate.', [[('Try again', 'retry')], [('Close', 'cancel')]])
     else:
         data['phase'] = 'done'
         if result.status == 'sent':
-            text = f'Спасибо! Заявка №{result.id} сохранена и отправлена исполнителю.'
+            text = f'Thank you! Request #{result.id} was saved and sent to the developer.'
         else:
-            text = f'Заявка №{result.id} сохранена, но отправка исполнителю не настроена. Это тестовый режим: исполнитель её не получил.'
-        await show(update, context, text, [[('Новая заявка', 'restart')]])
+            text = f'Request #{result.id} was saved, but delivery is not configured. This is demo mode: the developer has not received it.'
+        await show(update, context, text, [[('New request', 'restart')]])
 
 
 async def callback(update, context):
@@ -162,7 +162,7 @@ async def callback(update, context):
         await resume(update, context)
         return
     if query.message.message_id != data.get('screen'):
-        return  # Кнопка относится к старому экрану.
+        return  # This button belongs to an old screen.
     action = query.data
     phase = data.get('phase')
     if action == 'cancel':
@@ -190,8 +190,8 @@ async def callback(update, context):
     elif action == 'edit' and phase == 'review':
         data['phase'] = 'edit'
         rows = [[(q.title, f'field:{i}')] for i, q in enumerate(data['form'].questions)]
-        rows.append([('Назад к заявке', 'review')])
-        await show(update, context, 'Какой ответ изменить?', rows)
+        rows.append([('Back to request', 'review')])
+        await show(update, context, 'Which answer would you like to edit?', rows)
     elif action.startswith('field:') and phase == 'edit':
         try:
             data['form'].edit(int(action[6:]))
@@ -206,32 +206,32 @@ async def callback(update, context):
 
 async def unsupported(update, context):
     if update.effective_chat.type == 'private':
-        await update.effective_message.reply_text('Пожалуйста, отправьте ответ текстом. Ссылки на файлы можно вставить в сообщение.')
+        await update.effective_message.reply_text('Please send a text answer. You may include links to files.')
 
 
 async def error_handler(update, context):
     error = context.error
     if isinstance(error, Conflict):
-        category = 'Конфликт: возможно, запущено несколько копий бота'
+        category = 'Conflict: multiple bot instances may be running'
     elif isinstance(error, (NetworkError, OSError)):
-        category = 'Ошибка соединения с Telegram'
+        category = 'Telegram connection error'
     elif isinstance(error, TelegramError):
-        category = 'Ошибка Telegram'
+        category = 'Telegram error'
     elif isinstance(error, sqlite3.Error):
-        category = 'Ошибка базы данных'
+        category = 'Database error'
     else:
-        category = 'Ошибка программы'
-    # Текст исключения может содержать токен или контакты, поэтому не записываем его.
+        category = 'Application error'
+    # Do not log exception text, which may contain a token or contacts.
     logger.error('%s (%s)', category, type(error).__name__)
     if update and update.effective_message:
         try:
             data = context.user_data or {}
             if data.get('pending_screen'):
-                message = 'Не удалось показать следующий экран. Отправьте /resume, чтобы восстановить его.'
+                message = 'Could not show the next screen. Send /resume to restore it.'
             elif data.get('phase') == 'delivery_unknown' and data.get('request_id'):
-                message = f"Заявка №{data['request_id']} сохранена, но статус доставки неизвестен. Отправьте /resume."
+                message = f"Request #{data['request_id']} was saved, but delivery status is unknown. Send /resume."
             else:
-                message = 'Произошла ошибка. Отправьте /resume для восстановления или /start для новой анкеты.'
+                message = 'An error occurred. Send /resume to restore the screen or /start for a new form.'
             await update.effective_message.reply_text(message)
         except (TelegramError, OSError):
             pass

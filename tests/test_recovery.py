@@ -54,7 +54,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             await handlers.text_answer(self.update(original), self.context)
         retry = Message('Это не ответ на следующий вопрос')
         await handlers.text_answer(self.update(retry), self.context)
-        self.assertIn('Вопрос 2', retry.sent[-1].text)
+        self.assertIn('Question 2', retry.sent[-1].text)
         self.assertNotIn('actions', self.context.user_data['form'].answers)
         self.assertEqual(self.context.user_data['form'].answers['description'], 'Первый ответ')
 
@@ -63,7 +63,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         await handlers.question(self.update(message), self.context)
         recovery = Message('/resume')
         await handlers.resume(self.update(recovery), self.context)
-        self.assertIn('Вопрос 1', recovery.sent[-1].text)
+        self.assertIn('Question 1', recovery.sent[-1].text)
         self.assertEqual(self.context.user_data['form'].answers, {})
 
     async def test_old_button_after_display_failure_only_recovers_current_question(self):
@@ -76,7 +76,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         query = SimpleNamespace(data='back', message=previous, answer=AsyncMock())
         update = SimpleNamespace(effective_chat=self.chat, effective_message=previous, callback_query=query)
         await handlers.callback(update, self.context)
-        self.assertIn('Вопрос 2', previous.sent[-1].text)
+        self.assertIn('Question 2', previous.sent[-1].text)
         self.assertEqual(self.context.user_data['form'].index, 1)
         self.assertEqual(self.context.user_data['form'].answers['description'], 'Первый ответ')
 
@@ -92,7 +92,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.context.user_data['request_id'], 1)
         self.context.error = RuntimeError('program error')
         await handlers.error_handler(self.update(original), self.context)
-        self.assertIn('№1', original.sent[-1].text)
+        self.assertIn('#1', original.sent[-1].text)
         recovery = Message('/resume')
         await handlers.resume(self.update(recovery), self.context)
         screen = recovery.sent[-1]
@@ -102,7 +102,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         update = SimpleNamespace(effective_chat=self.chat, effective_message=screen, callback_query=query)
         await handlers.callback(update, self.context)
         self.assertEqual(self.context.user_data, {})
-        self.assertIn('остаётся в базе', screen.sent[-1].text)
+        self.assertIn('remains in the database', screen.sent[-1].text)
         self.assertEqual(self.context.bot.send_message.await_count, 1)
         with closing(sqlite3.connect(self.storage.path)) as db:
             self.assertEqual(db.execute('select count(*) from requests').fetchone()[0], 1)
@@ -133,8 +133,8 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.context.user_data['pending_screen'][0], original)
         recovery = Message('/resume')
         await handlers.resume(self.update(recovery), self.context)
-        self.assertEqual(recovery.sent[-1].text.count('Восстановленный экран.'), 1)
-        self.assertIn('Вопрос 2', recovery.sent[-1].text)
+        self.assertEqual(recovery.sent[-1].text.count('Screen restored.'), 1)
+        self.assertIn('Question 2', recovery.sent[-1].text)
         self.assertEqual(self.context.user_data['last_screen'][0], original)
 
     async def test_callback_acknowledgement_failure_then_resume_restores_question(self):
@@ -147,7 +147,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             await handlers.callback(update, self.context)
         recovery = Message('/resume')
         await handlers.resume(self.update(recovery), self.context)
-        self.assertIn('Вопрос 1', recovery.sent[-1].text)
+        self.assertIn('Question 1', recovery.sent[-1].text)
         self.assertEqual(self.context.user_data['form'].answers, {})
 
     async def test_database_status_failure_keeps_saved_id_and_warns_delivery_unknown(self):
@@ -160,9 +160,9 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         await handlers.submit(self.update(message), self.context)
         self.assertEqual(self.context.user_data.get('request_id'), 1)
         self.assertIsNotNone(self.storage.get(1))
-        self.assertIn('№1', message.sent[-1].text)
-        self.assertIn('неизвест', message.sent[-1].text.lower())
-        self.assertNotIn('попробовать снова', str(message.sent[-1].text).lower())
+        self.assertIn('#1', message.sent[-1].text)
+        self.assertIn('unknown', message.sent[-1].text.lower())
+        self.assertNotIn('try again', str(message.sent[-1].text).lower())
 
     async def test_confirmation_screen_failure_recovers_without_resending_or_duplicate_row(self):
         form = self.context.user_data['form']
@@ -177,7 +177,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.context.user_data['request_id'], 1)
         recovery = Message('/resume')
         await handlers.resume(self.update(recovery), self.context)
-        self.assertIn('отправлена', recovery.sent[-1].text)
+        self.assertIn('sent', recovery.sent[-1].text)
         self.assertEqual(self.context.bot.send_message.await_count, 1)
         with closing(sqlite3.connect(self.storage.path)) as db:
             self.assertEqual(db.execute('select count(*) from requests').fetchone()[0], 1)

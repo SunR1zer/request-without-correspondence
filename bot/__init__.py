@@ -1,1 +1,1 @@
-"""Бот для сбора заявок на разработку."""
+"""A bot for collecting development requests."""

@@ -1,4 +1,4 @@
-"""Сначала сохраняем заявку, затем отдельно отмечаем результат доставки."""
+"""Save the request first, then record the delivery result."""
 import logging
 from dataclasses import dataclass
 
@@ -20,10 +20,10 @@ async def deliver(storage, form, recipient, send, request_id):
         status = 'not_configured'
     else:
         try:
-            await send(recipient, f'Новая заявка №{request_id}\n\n{form.summary()}')
+            await send(recipient, f'New request #{request_id}\n\n{form.summary()}')
         except (TelegramError, OSError):
-            # Не пишем текст исключения в лог: в нём могут оказаться контакты.
-            logger.warning('Не удалось доставить заявку №%s', request_id)
+            # Do not log exception text, which may contain contact details.
+            logger.warning('Could not deliver request #%s', request_id)
             status = 'failed'
         else:
             status = 'sent'

@@ -1,4 +1,4 @@
-"""Запуск: python -m bot"""
+"""Run with: python -m bot"""
 import logging
 import os
 import sqlite3
@@ -28,29 +28,29 @@ def main():
     try:
         config = load_config(os.environ)
     except ConfigError as exc:
-        print(f'Ошибка настроек: {exc}', file=sys.stderr)
+        print(f'Configuration error: {exc}', file=sys.stderr)
         return 1
 
     try:
         storage = Storage(config.database_path)
         storage.initialize()
     except (sqlite3.Error, OSError) as exc:
-        print(f'Ошибка базы данных ({type(exc).__name__}). Проверьте DATABASE_PATH и права доступа.', file=sys.stderr)
+        print(f'Database error ({type(exc).__name__}). Check DATABASE_PATH and access permissions.', file=sys.stderr)
         return 1
 
     logging.basicConfig(level=logging.WARNING, format='%(levelname)s: %(message)s')
-    # HTTP-библиотека может выводить URL с токеном. Не включаем её подробные логи.
+    # Verbose HTTP logs can expose URLs containing the token, so leave them disabled.
     logging.getLogger('httpx').setLevel(logging.WARNING)
     app = Application.builder().token(config.token).concurrent_updates(False).build()
     app.bot_data.update(storage=storage, recipient=config.recipient)
     register_handlers(app)
-    print('Бот запущен. Для остановки нажмите Ctrl+C.', flush=True)
+    print('Bot started. Press Ctrl+C to stop.', flush=True)
     app.run_polling()
     return 0
 
 
 def safe_main():
-    """Сообщаем тип и место неожиданного сбоя, не выводя содержимое ошибки."""
+    """Report the type and location of an unexpected error without exposing its contents."""
     try:
         return main()
     except Exception as exc:
@@ -61,8 +61,8 @@ def safe_main():
             filename = os.path.basename(traceback.tb_frame.f_code.co_filename)
             location = f'{filename}:{traceback.tb_lineno}'
         else:
-            location = 'неизвестно'
-        print(f'Непредвиденная ошибка программы ({type(exc).__name__}), место: {location}.', file=sys.stderr)
+            location = 'unknown'
+        print(f'Unexpected application error ({type(exc).__name__}), location: {location}.', file=sys.stderr)
         return 1
 
 

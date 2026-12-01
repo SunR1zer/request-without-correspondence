@@ -1,11 +1,11 @@
-"""Состояние одной анкеты, не зависящее от Telegram."""
+"""State of a form, independent of Telegram."""
 from bot.questions import QUESTIONS, TYPES
 
 
 class Form:
     def __init__(self, kind: str):
         if kind not in TYPES:
-            raise ValueError('Неизвестный тип задачи')
+            raise ValueError('Unknown project type')
         self.kind = kind
         self.questions = QUESTIONS[kind]
         self.answers: dict[str, str] = {}
@@ -23,13 +23,13 @@ class Form:
     def answer(self, value: str):
         value = value.strip()
         if not value or len(value) > 250:
-            raise ValueError('Введите от 1 до 250 символов.')
+            raise ValueError('Enter between 1 and 250 characters.')
         self.answers[self.current.key] = value
         self._advance()
 
     def skip(self):
         if self.current.required:
-            raise ValueError('На этот вопрос нужно ответить.')
+            raise ValueError('This question requires an answer.')
         self.answers[self.current.key] = ''
         self._advance()
 
@@ -49,12 +49,12 @@ class Form:
 
     def edit(self, index: int):
         if not self.complete or not 0 <= index < len(self.questions):
-            raise ValueError('Нельзя изменить этот ответ.')
+            raise ValueError('This answer cannot be edited.')
         self.index = index
         self.editing = True
 
     def summary(self):
-        lines = [f'Тип задачи: {TYPES[self.kind]}']
+        lines = [f'Project type: {TYPES[self.kind]}']
         for q in self.questions:
-            lines.append(f'{q.title}: {self.answers.get(q.key) or "Не указано"}')
+            lines.append(f'{q.title}: {self.answers.get(q.key) or "Not provided"}')
         return '\n\n'.join(lines)

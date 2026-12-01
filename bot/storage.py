@@ -1,4 +1,4 @@
-"""Сохранение подтверждённых заявок в локальной базе SQLite."""
+"""Store confirmed requests in a local SQLite database."""
 import json
 from contextlib import closing
 import sqlite3

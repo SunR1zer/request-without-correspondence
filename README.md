@@ -1,90 +1,50 @@
-# Заявка без переписки
+# Request Without Correspondence
 
-Учебный Telegram-бот для портфолио: помогает клиенту описать задачу на разработку, а исполнителю — получить структурированную заявку. Проект демонстрационный, без заявлений о заказчиках и коммерческих результатах.
+A learning-project Telegram bot that guides a client through a short development brief and stores the confirmed request in SQLite. It can optionally notify a configured recipient in Telegram.
 
-## Что умеет
+## What it does
 
-- Собирает заявку на сайт, Telegram-бота, автоматизацию или другую задачу. Вопрос о действиях зависит от типа проекта.
-- Просит описать задачу, ожидаемые действия и удобный контакт; примеры, сроки и бюджет можно пропустить.
-- Позволяет вернуться к вопросу, отменить заполнение, просмотреть заявку, изменить отдельный ответ или начать заново.
-- После подтверждения сохраняет заявку в SQLite и, если указан получатель, отправляет ему уведомление. Если доставка не подтвердилась, предлагает повторить попытку.
-- Работает в личном чате. Ссылки на материалы принимаются текстом; загрузка файлов в первой версии не поддерживается.
+- Offers four task types: website, Telegram bot, automation, and other.
+- Collects the goal, desired actions and contact details, with optional examples, deadline and budget.
+- Lets the user go back, skip optional questions, edit answers, restart or cancel.
+- Saves the confirmed request before attempting delivery. If delivery fails, the user can retry; a network failure can result in a duplicate notification, but not a second database record.
+- Accepts links as text; file uploads are not supported.
 
-Прямые зависимости: **python-telegram-bot** — готовая библиотека для общения с Telegram Bot API; **python-dotenv** — загрузка локального `.env` в переменные окружения. SQLite входит в Python. Для первых шагов это позволяет сосредоточиться на логике анкеты, не создавая отдельный сервер базы данных.
+## Requirements and setup
 
-## Что понадобится
-
-Python 3.10 или новее, интернет и бесплатный Telegram-аккаунт. Здесь проект проверялся с Python 3.14. Токен бота получают у официального [@BotFather](https://t.me/BotFather); не присылайте токен никому и не вставляйте его в чат.
-
-## Установка и запуск
-
-Откройте терминал в папке проекта и выполните:
+Python 3.10 or later, internet access and a Telegram bot token from [@BotFather](https://t.me/BotFather).
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-test -e .env || cp .env.example .env
+cp .env.example .env
 ```
 
-Первая команда создаёт отдельное окружение для пакетов проекта, вторая включает его, третья устанавливает зависимости, а четвёртая создаёт личный файл настроек только если его ещё нет, чтобы не перезаписать токен. В Windows PowerShell активация: `.venv\Scripts\Activate.ps1`; файл можно создать командой `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`.
+On Windows use `.venv\Scripts\Activate.ps1` to activate the environment. If `.env` already exists, do not overwrite it. Set `BOT_TOKEN` in `.env`, then run:
 
-1. В Telegram откройте [@BotFather](https://t.me/BotFather), выполните `/newbot` и следуйте его инструкциям. Сохраните полученный токен у себя.
-2. Откройте локальный файл `.env` в редакторе и вставьте токен после `BOT_TOKEN=` без кавычек и лишних пробелов. Остальные настройки пока можно не менять. Настоящий токен не должен попадать в README, Git, скриншоты или переписку.
-3. Запустите бота:
+```bash
+python -m bot
+```
 
-   ```bash
-   python -m bot
-   ```
+Open your bot in a private Telegram chat and send `/start`. The bot runs only while this process is active. Stop it with Ctrl+C. Never commit or share the token or local database.
 
-4. Найдите своего бота по имени в Telegram, нажмите **Start** или отправьте `/start`. Пройдите анкету и подтвердите её. При пустом `RECIPIENT_CHAT_ID` бот сохранит заявку и явно сообщит, что исполнитель её не получил.
-5. Остановите процесс клавишами `Ctrl+C`. При следующем запуске активируйте окружение и снова выполните `python -m bot`.
+## Optional delivery
 
-Переменные реального окружения имеют приоритет над значениями в `.env`. Если запускать команду из другой папки, относительный путь к базе и поиск `.env` могут отличаться; для начала запускайте её из папки проекта.
+Start the bot and send `/myid` from the recipient's private chat with it. Stop the bot, set `RECIPIENT_CHAT_ID` in `.env`, and restart it. Then send a fictional test request. Without a recipient the request is stored locally, and the bot reports that it was not delivered.
 
-## Как включить уведомления исполнителю
+`/cancel` cancels a form and `/resume` restores the current screen after a display failure. Only one instance should use a bot token at a time.
 
-1. Зайдите **в личный чат со своим ботом** с аккаунта получателя, нажмите Start и отправьте `/myid`. Бот ответит числовым ID этого чата. Бот не может первым начать личную переписку с человеком.
-2. Остановите бота. В локальном `.env` укажите этот ID после `RECIPIENT_CHAT_ID=`, например `RECIPIENT_CHAT_ID=123456789` (это только пример, не используйте его как свой ID).
-3. Запустите `python -m bot` заново, отправьте тестовую заявку с другого аккаунта или из своего чата. После успешной доставки появится уведомление, а клиент увидит подтверждение.
-4. Чтобы проверить ошибку, временно укажите недоступный боту числовой ID, перезапустите процесс и подтвердите тестовую заявку. Бот сообщит о проблеме и предложит повторить попытку. После проверки верните свой ID.
-
-`/cancel` отменяет текущую анкету, `/start` начинает заново. После сбоя показа экрана отправьте `/resume`: бот повторно покажет актуальный вопрос или результат. Если после сбоя вы уже отправили ответ, введите его снова после восстановления экрана. Кнопки старых сообщений больше не управляют текущей анкетой. Редактирование старых сообщений Telegram не меняет заявку — для этого используйте кнопку «Изменить ответ».
-
-## Проверка
-
-После установки зависимостей:
+## Tests
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Тесты используют временные SQLite-базы и имитируют отправку в Telegram — настоящий токен им не нужен. Проверки с ожидаемой ошибкой могут выводить предупреждения об ошибке доставки или базы; итог `OK` означает, что они обработаны правильно. Они проверяют типы заявок, обязательные и необязательные ответы, ограничение длины, возврат, редактирование, отмену, повторное начало, сохранение без получателя, сбой отправки и повтор с той же записью. Реальную доставку через Telegram нужно проверить самостоятельно по шагам выше.
+Tests use temporary databases and simulated delivery. They do not prove live Telegram delivery.
 
-Для ручной проверки пройдите все четыре типа, попробуйте «Назад», «Пропустить», «Изменить ответ», «Начать заново» и `/cancel`, а затем проверьте тест без получателя и с получателем. При ошибке сети сервер Telegram мог получить сообщение, даже если подтверждение не дошло: повторное нажатие может создать **дубликат уведомления**, но не новую запись в базе.
+## Limitations
 
-## Как устроен проект
+Unfinished forms and retry controls are held in memory and disappear after a restart. Confirmed requests are stored in the local database, with no administrator interface, automatic retention period or automatic retry queue. A confirmed delivery may be duplicated if the network fails before the response reaches the bot. This is a local learning project, not a production-ready service; review data protection, retention and access controls before handling real requests.
 
-```text
-bot/
-  __main__.py    запуск и подключение обработчиков
-  config.py      чтение настроек
-  questions.py   типы задач и формулировки вопросов
-  dialogue.py    состояние анкеты и формирование заявки
-  handlers.py    обработка команд, сообщений и кнопок Telegram
-  storage.py     SQLite: сохранение и статусы
-  delivery.py    сохранение и попытка отправки
-.env.example     образец настроек без секретов
-requirements.txt зависимости
-tests/          автоматические проверки
-```
-
-До подтверждения ответы хранятся только в памяти запущенного процесса и теряются при его перезапуске. Подтверждённые заявки хранятся в `data/requests.sqlite3` на компьютере или сервере, где запущен бот. В базе находятся тип задачи, ответы, время создания (UTC) и статус (`pending`, `not_configured`, `failed`, `sent`). Чтобы увидеть заявки локально, можно открыть базу в SQLite-просмотрщике; не размещайте её публично.
-
-Бот запрашивает только контакт, который человек сам укажет, и не сохраняет автоматически его имя, username или Telegram ID. Содержимое также проходит через Telegram, а при включённой доставке приходит в чат получателя. Доступ к компьютеру, резервным копиям и чату получателя должен быть ограничен. Удаление файла базы удалит все сохранённые заявки; отдельных команд удаления и автоматического срока хранения в первой версии нет. `.gitignore` исключает стандартные `.env`, `.venv` и базу; при нестандартном пути к базе проверьте правила исключения самостоятельно.
-
-При отключённом получателе заявка не отправится позже автоматически. При перезапуске теряется незавершённая анкета и кнопка повтора ранее неудавшейся доставки; запись со статусом остаётся в базе. Автоматической очереди повторов нет. Если после фактической отправки не удалось обновить базу, состояние доставки может быть неопределённым: бот покажет номер сохранённой заявки и не заявит об успехе. Не запускайте одновременно несколько копий бота с одним токеном.
-
-## Идеи для следующей версии
-
-Команды администратора для просмотра и удаления заявок, управляемые повторные отправки после перезапуска, сохранение черновиков и интерфейс для прикрепления файлов. Перед публичным использованием стоит отдельно продумать срок хранения и уведомление пользователей об обработке данных.
+[Project screenshots and description in Telegram (Russian)](https://t.me/uwillrise/25)
