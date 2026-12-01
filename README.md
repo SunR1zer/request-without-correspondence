@@ -2,7 +2,7 @@
 
 A learning-project Telegram bot that guides a client through a short development brief and stores the confirmed request in SQLite. It can optionally notify a configured recipient in Telegram.
 
-## What it does
+## How it works
 
 - Offers four task types: website, Telegram bot, automation, and other.
 - Collects the goal, desired actions and contact details, with optional examples, deadline and budget.
@@ -10,7 +10,7 @@ A learning-project Telegram bot that guides a client through a short development
 - Saves the confirmed request before attempting delivery. If delivery fails, the user can retry; a network failure can result in a duplicate notification, but not a second database record.
 - Accepts links as text; file uploads are not supported.
 
-## Requirements and setup
+## Getting started
 
 Python 3.10 or later, internet access and a Telegram bot token from [@BotFather](https://t.me/BotFather).
 
@@ -18,7 +18,7 @@ Python 3.10 or later, internet access and a Telegram bot token from [@BotFather]
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-cp .env.example .env
+test -e .env || cp .env.example .env
 ```
 
 On Windows use `.venv\Scripts\Activate.ps1` to activate the environment. If `.env` already exists, do not overwrite it. Set `BOT_TOKEN` in `.env`, then run:
@@ -35,7 +35,7 @@ Start the bot and send `/myid` from the recipient's private chat with it. Stop t
 
 `/cancel` cancels a form and `/resume` restores the current screen after a display failure. Only one instance should use a bot token at a time.
 
-## Tests
+## Testing
 
 ```bash
 python -m unittest discover -s tests -v
